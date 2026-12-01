@@ -1,1 +1,151 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TP 16 - Cotizaciones y Conversor DolarApi</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-light">
 
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-black border-bottom border-secondary mb-4">
+    <div class="container">
+      <span class="navbar-brand fw-bold fs-4">💵 DolarApi & Conversor - TP 16</span>
+      <button id="btn-actualizar" class="btn btn-outline-light btn-sm">Actualizar datos</button>
+    </div>
+  </nav>
+
+  <!-- Contenedor Principal -->
+  <main class="container py-3">
+    
+    <!-- Barra de Conversor Interactiva (¡Le da vida a la app!) -->
+    <div class="card bg-secondary bg-opacity-10 border-secondary mb-4 p-4 shadow-sm">
+      <h5 class="card-title text-info mb-3">🧮 Conversor Rápido de Pesos</h5>
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+          <label for="input-pesos" class="form-label text-secondary small">Ingresá tu monto en ARS ($):</label>
+          <input type="number" id="input-pesos" class="form-control form-control-lg bg-dark text-light border-secondary" placeholder="Ej: 50000">
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+          <p class="text-secondary small mb-2">Calcula automáticamente cuántos dólares comprás al valor de **venta** de cada tipo.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spinner / Estado de carga -->
+    <div id="cargando" class="text-center my-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-secondary">Obteniendo cotizaciones...</p>
+    </div>
+
+    <!-- Grilla donde se insertan las tarjetas dinámicamente -->
+    <div id="contenedor-dolares" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"></div>
+
+  </main>
+
+  <!-- JavaScript integrado -->
+  <script>
+    const contenedor = document.getElementById('contenedor-dolares');
+    const cargando = document.getElementById('cargando');
+    const btnActualizar = document.getElementById('btn-actualizar');
+    const inputPesos = document.getElementById('input-pesos');
+
+    let datosGlobales = []; // Guardamos los datos acá para usarlos en el conversor
+
+    // Función principal para consumir la API
+    async function obtenerDolares() {
+      cargando.classList.remove('d-none');
+      contenedor.innerHTML = '';
+
+      try {
+        const respuesta = await fetch('https://dolarapi.com/v1/dolares');
+        
+        if (!respuesta.ok) {
+          throw new Error('Error al conectar con el servidor.');
+        }
+
+        datosGlobales = await respuesta.json();
+        renderizarTarjetas(datosGlobales);
+
+      } catch (error) {
+        contenedor.innerHTML = `
+          <div class="col-12">
+            <div class="alert alert-danger" role="alert">
+              No se pudieron cargar los datos. (${error.message})
+            </div>
+          </div>
+        `;
+      } finally {
+        cargando.classList.add('d-none');
+      }
+    }
+
+    // Función para renderizar tarjetas
+    function renderizarTarjetas(listaDolares) {
+      contenedor.innerHTML = ''; // Limpiar contenedor antes de redibujar
+      const pesosIngresados = parseFloat(inputPesos.value) || 0;
+
+      listaDolares.forEach(dolar => {
+        const fechaActualizacion = dolar.fechaActualizacion 
+          ? new Date(dolar.fechaActualizacion).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+          : 'Recién';
+
+        // Calcular equivalente si el usuario escribió pesos y el dólar tiene precio de venta
+        let calculoTexto = 'No cotiza';
+        if (dolar.venta && pesosIngresados > 0) {
+          const resultado = pesosIngresados / dolar.venta;
+          calculoTexto = `US$ ${resultado.toFixed(2)}`;
+        }
+
+        const col = document.createElement('div');
+        col.className = 'col';
+
+        col.innerHTML = `
+          <div class="card h-100 bg-secondary bg-opacity-10 border-secondary shadow-sm">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title fw-bold text-info mb-0">${dolar.nombre}</h5>
+                <span class="badge bg-secondary text-light">Act. ${fechaActualizacion}</span>
+              </div>
+              
+              <ul class="list-group list-group-flush bg-transparent mb-3 flex-grow-1">
+                <li class="list-group-item bg-transparent text-light d-flex justify-content-between px-0">
+                  <span class="text-secondary">Compra:</span>
+                  <span class="fw-semibold">${dolar.compra ? '$ ' + dolar.compra.toLocaleString('es-AR') : '-'}</span>
+                </li>
+                <li class="list-group-item bg-transparent text-light d-flex justify-content-between px-0">
+                  <span class="text-secondary">Venta:</span>
+                  <span class="fw-semibold">${dolar.venta ? '$ ' + dolar.venta.toLocaleString('es-AR') : '-'}</span>
+                </li>
+              </ul>
+
+              <!-- Sección del conversor dinámico en cada tarjeta -->
+              <div class="alert alert-dark border-secondary py-2 px-3 mb-0 text-center">
+                <small class="text-secondary d-block">Equivalente a recibir:</small>
+                <span class="fs-5 fw-bold text-success">${calculoTexto}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        contenedor.appendChild(col);
+      });
+    }
+
+    // Evento para escuchar cuando escriben en el input de pesos y recalcular en tiempo real
+    inputPesos.addEventListener('input', () => {
+      if (datosGlobales.length > 0) {
+        renderizarTarjetas(datosGlobales);
+      }
+    });
+
+    // Cargar al iniciar
+    obtenerDolares();
+
+    // Botón para refrescar
+    btnActualizar.addEventListener('click', obtenerDolares);
+  </script>
+</body>
+</html>
