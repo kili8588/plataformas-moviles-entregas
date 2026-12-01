@@ -1,151 +1,171 @@
+<!-- DOCTYPE: le avisa al navegador que el archivo es HTML5 -->
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TP 16 - Cotizaciones y Conversor DolarApi</title>
-  <!-- Bootstrap 5 CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-dark text-light">
 
-  <!-- Navbar -->
-  <nav class="navbar navbar-dark bg-black border-bottom border-secondary mb-4">
+<!-- etiqueta raiz de toda la pagina. lang="es" indica que el contenido esta en español -->
+<html lang="es">
+
+<!-- HEAD: informacion de la pagina que no se ve en pantalla (titulo, estilos, configuracion) -->
+<head>
+  <!-- charset UTF-8: permite que se vean bien los acentos y la ñ -->
+  <meta charset="UTF-8">
+
+  <!-- viewport: hace que la pagina se adapte al ancho de la pantalla del celular
+       (sin esto la grilla responsiva de bootstrap no funciona bien en celulares) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- title: el texto que aparece en la pestaña del navegador -->
+  <title>Valpoletano</title>
+
+  <!-- link a los estilos de bootstrap desde un CDN (internet).
+       de aca salen todas las clases como container, btn, card, row, col, modal, etc. -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- link a style.css, los estilos propios de la pagina.
+       se carga despues de bootstrap para poder pisar sus estilos si hace falta -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<!-- BODY: todo lo que se ve en la pagina.
+     el color de fondo gris se define en style.css (regla "body") -->
+<body>
+
+  <!-- NAVBAR: barra de arriba de la pagina.
+       clase "navbar": componente de bootstrap para barras de navegacion.
+       clase "bg-dark": le pone fondo oscuro (casi negro). -->
+  <nav class="navbar bg-dark">
+
+    <!-- clase "container": centra el contenido y le deja margenes a los costados
+         (en pantallas grandes no ocupa todo el ancho) -->
     <div class="container">
-      <span class="navbar-brand fw-bold fs-4">💵 DolarApi & Conversor - TP 16</span>
-      <button id="btn-actualizar" class="btn btn-outline-light btn-sm">Actualizar datos</button>
+
+      <!-- nombre de la pagina.
+           clase "navbar-brand": estilo de bootstrap para el nombre/logo de la barra (letra mas grande).
+           clase "text-white": pone el texto en blanco para que se lea sobre el fondo oscuro. -->
+      <span class="navbar-brand text-white">Valpoletano</span>
     </div>
   </nav>
 
-  <!-- Contenedor Principal -->
-  <main class="container py-3">
-    
-    <!-- Barra de Conversor Interactiva (¡Le da vida a la app!) -->
-    <div class="card bg-secondary bg-opacity-10 border-secondary mb-4 p-4 shadow-sm">
-      <h5 class="card-title text-info mb-3">🧮 Conversor Rápido de Pesos</h5>
-      <div class="row g-3 align-items-center">
-        <div class="col-md-6">
-          <label for="input-pesos" class="form-label text-secondary small">Ingresá tu monto en ARS ($):</label>
-          <input type="number" id="input-pesos" class="form-control form-control-lg bg-dark text-light border-secondary" placeholder="Ej: 50000">
+  <!-- CONTENEDOR PRINCIPAL: adentro va todo el recetario.
+       clase "container": centra el contenido igual que en la barra.
+       clase "mt-4": margin-top (margen de arriba) tamaño 4, para separarlo de la barra. -->
+  <div class="container mt-4">
+
+    <!-- titulo principal de la pagina (fijo, no cambia) -->
+    <h1>Recetario</h1>
+
+    <!-- BOTONES DE TIPO DE COMIDA
+         clase "mb-3": margin-bottom (margen de abajo) tamaño 3, separa los botones del titulo de abajo.
+         cada boton, al hacer click (onclick), ejecuta la funcion cargarRecetas() de script.js
+         y le pasa el nombre del pais tal como lo pide la API de TheMealDB.
+         esa funcion borra las cartas que habia y trae las recetas nuevas de ese pais. -->
+    <div class="mb-3">
+
+      <!-- boton de recetas chinas.
+           clase "btn": estilo base de boton de bootstrap.
+           clase "btn-danger": color rojo.
+           llama a cargarRecetas('Chinese') -->
+      <button class="btn btn-danger" onclick="cargarRecetas('Chinese')">Chinas</button>
+
+      <!-- boton de recetas italianas.
+           clase "btn-success": color verde.
+           llama a cargarRecetas('Italian') -->
+      <button class="btn btn-success" onclick="cargarRecetas('Italian')">Italianas</button>
+
+      <!-- boton de recetas americanas.
+           clase "btn-primary": color azul.
+           llama a cargarRecetas('United States') porque la API no reconoce 'American'
+           y devuelve las recetas de Estados Unidos con el nombre "United States". -->
+      <button class="btn btn-primary" onclick="cargarRecetas('United States')">Americanas</button>
+    </div>
+
+    <!-- SUBTITULO del tipo de receta que se esta mostrando.
+         id="titulo": con este id lo busca script.js (const titulo).
+         el texto "Recetas chinas" es solo el inicial: cada vez que se toca un boton,
+         la funcion cargarRecetas() lo reemplaza por "Recetas chinas", "Recetas italianas"
+         o "Recetas americanas" segun el objeto "nombres" de script.js. -->
+    <h3 id="titulo">Recetas chinas</h3>
+
+    <!-- SPINNER DE CARGA (estado "loading")
+         id="spinner": con este id lo busca script.js (const spinner).
+         script.js lo muestra (display = "block") cuando empieza a pedir recetas a la API
+         y lo esconde (display = "none") cuando las recetas llegan o cuando hay un error.
+         clase "text-center": centra el contenido horizontalmente.
+         clase "my-4": margen arriba y abajo tamaño 4 (la "y" es el eje vertical). -->
+    <div id="spinner" class="text-center my-4">
+
+      <!-- circulito que gira.
+           clase "spinner-border": componente de bootstrap que dibuja el circulo animado.
+           role="status": le indica a los lectores de pantalla que es un indicador de estado. -->
+      <div class="spinner-border" role="status"></div>
+
+      <!-- texto debajo del circulito -->
+      <p>Cargando...</p>
+    </div>
+
+    <!-- GRILLA DE CARTAS DE RECETAS
+         id="recetas": con este id lo busca script.js (const contenedor).
+         empieza vacio. la funcion cargarRecetas() de script.js agrega aca adentro
+         una carta por cada receta (con foto, nombre y boton "Ver receta").
+         cada vez que se toca un boton de pais, se vacia y se llena con las recetas nuevas.
+         clase "row": fila de la grilla de bootstrap. las cartas que se meten adentro
+         tienen clases "col-..." que deciden cuantas entran por fila segun el tamaño de pantalla. -->
+    <div class="row" id="recetas"></div>
+  </div>
+
+  <!-- MODAL (ventana emergente) PARA VER LA RECETA COMPLETA
+       esta escondido al cargar la pagina. se abre cuando se toca el boton "Ver receta"
+       de una carta, que ejecuta la funcion verReceta() de script.js.
+       id="modalReceta": con este id lo busca script.js para crear el modal de bootstrap y mostrarlo.
+       clase "modal": componente ventana emergente de bootstrap (empieza oculto).
+       clase "fade": le da la animacion de aparecer/desaparecer suave.
+       tabindex="-1": necesario para que el modal se pueda cerrar con la tecla Esc. -->
+  <div class="modal fade" id="modalReceta" tabindex="-1">
+
+    <!-- clase "modal-dialog": la caja que se centra en la pantalla.
+         clase "modal-lg": la hace mas ancha (large) para que entren bien la foto y los pasos. -->
+    <div class="modal-dialog modal-lg">
+
+      <!-- clase "modal-content": el fondo blanco con bordes redondeados del modal -->
+      <div class="modal-content">
+
+        <!-- clase "modal-header": parte de arriba del modal, con el titulo y la cruz para cerrar -->
+        <div class="modal-header">
+
+          <!-- TITULO DEL MODAL
+               id="modalTitulo": con este id lo busca script.js.
+               empieza vacio. verReceta() primero le pone "Cargando..."
+               y cuando llega la receta lo reemplaza por el nombre de la receta.
+               clase "modal-title": estilo de titulo de bootstrap para modales. -->
+          <h5 class="modal-title" id="modalTitulo"></h5>
+
+          <!-- boton con la cruz (X) para cerrar.
+               clase "btn-close": dibuja la X de bootstrap.
+               data-bs-dismiss="modal": hace que bootstrap cierre el modal al tocarlo
+               (no hace falta escribir js para esto). -->
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
-        <div class="col-md-6 d-flex align-items-end">
-          <p class="text-secondary small mb-2">Calcula automáticamente cuántos dólares comprás al valor de **venta** de cada tipo.</p>
-        </div>
+
+        <!-- CUERPO DEL MODAL
+             id="modalCuerpo": con este id lo busca script.js.
+             empieza vacio. verReceta() primero mete un spinner mientras carga
+             y cuando llega la receta lo reemplaza por: la foto, la categoria y el origen,
+             la lista de ingredientes con sus cantidades y los pasos de preparacion.
+             el tamaño de la foto se define en style.css (regla "#modalCuerpo img").
+             clase "modal-body": el espacio con margenes internos para el contenido. -->
+        <div class="modal-body" id="modalCuerpo"></div>
       </div>
     </div>
+  </div>
 
-    <!-- Spinner / Estado de carga -->
-    <div id="cargando" class="text-center my-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-secondary">Obteniendo cotizaciones...</p>
-    </div>
+  <!-- javascript de bootstrap (version "bundle", que trae todo junto).
+       hace falta para que funcione el modal: abrirlo, cerrarlo, la animacion.
+       script.js usa "bootstrap.Modal", que viene de este archivo,
+       por eso tiene que cargarse antes que script.js. -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Grilla donde se insertan las tarjetas dinámicamente -->
-    <div id="contenedor-dolares" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"></div>
-
-  </main>
-
-  <!-- JavaScript integrado -->
-  <script>
-    const contenedor = document.getElementById('contenedor-dolares');
-    const cargando = document.getElementById('cargando');
-    const btnActualizar = document.getElementById('btn-actualizar');
-    const inputPesos = document.getElementById('input-pesos');
-
-    let datosGlobales = []; // Guardamos los datos acá para usarlos en el conversor
-
-    // Función principal para consumir la API
-    async function obtenerDolares() {
-      cargando.classList.remove('d-none');
-      contenedor.innerHTML = '';
-
-      try {
-        const respuesta = await fetch('https://dolarapi.com/v1/dolares');
-        
-        if (!respuesta.ok) {
-          throw new Error('Error al conectar con el servidor.');
-        }
-
-        datosGlobales = await respuesta.json();
-        renderizarTarjetas(datosGlobales);
-
-      } catch (error) {
-        contenedor.innerHTML = `
-          <div class="col-12">
-            <div class="alert alert-danger" role="alert">
-              No se pudieron cargar los datos. (${error.message})
-            </div>
-          </div>
-        `;
-      } finally {
-        cargando.classList.add('d-none');
-      }
-    }
-
-    // Función para renderizar tarjetas
-    function renderizarTarjetas(listaDolares) {
-      contenedor.innerHTML = ''; // Limpiar contenedor antes de redibujar
-      const pesosIngresados = parseFloat(inputPesos.value) || 0;
-
-      listaDolares.forEach(dolar => {
-        const fechaActualizacion = dolar.fechaActualizacion 
-          ? new Date(dolar.fechaActualizacion).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-          : 'Recién';
-
-        // Calcular equivalente si el usuario escribió pesos y el dólar tiene precio de venta
-        let calculoTexto = 'No cotiza';
-        if (dolar.venta && pesosIngresados > 0) {
-          const resultado = pesosIngresados / dolar.venta;
-          calculoTexto = `US$ ${resultado.toFixed(2)}`;
-        }
-
-        const col = document.createElement('div');
-        col.className = 'col';
-
-        col.innerHTML = `
-          <div class="card h-100 bg-secondary bg-opacity-10 border-secondary shadow-sm">
-            <div class="card-body d-flex flex-column">
-              <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="card-title fw-bold text-info mb-0">${dolar.nombre}</h5>
-                <span class="badge bg-secondary text-light">Act. ${fechaActualizacion}</span>
-              </div>
-              
-              <ul class="list-group list-group-flush bg-transparent mb-3 flex-grow-1">
-                <li class="list-group-item bg-transparent text-light d-flex justify-content-between px-0">
-                  <span class="text-secondary">Compra:</span>
-                  <span class="fw-semibold">${dolar.compra ? '$ ' + dolar.compra.toLocaleString('es-AR') : '-'}</span>
-                </li>
-                <li class="list-group-item bg-transparent text-light d-flex justify-content-between px-0">
-                  <span class="text-secondary">Venta:</span>
-                  <span class="fw-semibold">${dolar.venta ? '$ ' + dolar.venta.toLocaleString('es-AR') : '-'}</span>
-                </li>
-              </ul>
-
-              <!-- Sección del conversor dinámico en cada tarjeta -->
-              <div class="alert alert-dark border-secondary py-2 px-3 mb-0 text-center">
-                <small class="text-secondary d-block">Equivalente a recibir:</small>
-                <span class="fs-5 fw-bold text-success">${calculoTexto}</span>
-              </div>
-            </div>
-          </div>
-        `;
-
-        contenedor.appendChild(col);
-      });
-    }
-
-    // Evento para escuchar cuando escriben en el input de pesos y recalcular en tiempo real
-    inputPesos.addEventListener('input', () => {
-      if (datosGlobales.length > 0) {
-        renderizarTarjetas(datosGlobales);
-      }
-    });
-
-    // Cargar al iniciar
-    obtenerDolares();
-
-    // Botón para refrescar
-    btnActualizar.addEventListener('click', obtenerDolares);
-  </script>
+  <!-- script.js: la logica de la pagina (pedir recetas a la API, armar las cartas, llenar el modal).
+       va al final del body para que todos los elementos de arriba (spinner, titulo, recetas, modal)
+       ya existan cuando el js los busca con getElementById. -->
+  <script src="script.js"></script>
 </body>
 </html>
