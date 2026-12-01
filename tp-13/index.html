@@ -1,175 +1,364 @@
 <!DOCTYPE html>
-<html lang="es">
+<html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lista de Compras - DOM y JavaScript</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4Q6Gf2aSP4eDXB8Miphtr37CMZZQ5oXLH2yaXMJ2w8e2ZtHTl7GptT4jmndRuHDT" crossorigin="anonymous">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-4Q6Gf2aSP4eDXB8Miphtr37CMZZQ5oXLH2yaXMJ2w8e2ZtHTl7GptT4jmndRuHDT"
+        crossorigin="anonymous">
 </head>
-<body class="bg-light">
+
+<body>
+
     <div class="container my-1 my-sm-2 my-md-4 my-lg-5">
-        <h1 class="mb-4">Lista de Compras</h1>
-        <div class="card shadow-sm">
+
+        <h1>Lista de Compras</h1>
+
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                    <h2 class="h4 mb-0">Listado de Productos</h2>
-                    <!-- Botones de Ordenar y Limpiar -->
-                    <div class="btn-group" role="group">
-                        <button type="button" id="btn-ordenar" class="btn btn-outline-secondary btn-sm">Ordenar A-Z</button>
-                        <button type="button" id="btn-limpiar" class="btn btn-outline-danger btn-sm">Limpiar Lista</button>
-                    </div>
-                </div>
-                
-                <ul id="lista-productos" class="list-group mb-3">
-                    <!-- Los productos se renderizan dinámicamente acá -->
+
+                <h2>Listado de Productos</h2>
+
+                <ul id="lista-productos">
+                    <li>Pan</li>
                 </ul>
 
                 <hr class="hr">
-                
-                <h2 class="h4">Agregar Producto</h2>
+
+                <h2>Agregar Producto</h2>
+
                 <form id="form-producto">
+
                     <div class="input-group mb-3">
-                        <input type="text" class="form-control" placeholder="Ej: Leche, Yerba, Fideos..." aria-label="Nombre del Producto" required>
-                        <button class="btn btn-primary" type="submit">Agregar Producto</button>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            aria-label="Nombre del Producto"
+                            placeholder="Ej: Leche"
+                        >
+
+                        <button
+                            class="btn btn-primary"
+                            type="submit">
+                            Agregar Producto
+                        </button>
+
                     </div>
+
                 </form>
+
+                <div class="mt-3">
+
+                    <button
+                        id="btn-ordenar"
+                        class="btn btn-secondary">
+                        Ordenar A-Z
+                    </button>
+
+                    <button
+                        id="btn-limpiar"
+                        class="btn btn-danger">
+                        Limpiar Lista
+                    </button>
+
+                </div>
+
             </div>
         </div>
+
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js" integrity="sha384-j1CDi7MgGQ12Z7Qab0qlWQ/Qqz24Gc6BM0thvEMVjHnfYGF0rmFCozFSxQBxwHKO" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-j1CDi7MgGQ12Z7Qab0qlWQ/Qqz24Gc6BM0thvEMVjHnfYGF0rmFCozFSxQBxwHKO"
+        crossorigin="anonymous">
+    </script>
+
+
     <script type="text/javascript">
-        const CLAVE_STORAGE = 'lista_compras_tp13';
-        const listaUl = document.getElementById('lista-productos');
-        const btnOrdenar = document.getElementById('btn-ordenar');
-        const btnLimpiar = document.getElementById('btn-limpiar');
 
-        // Estado de la aplicación: cargamos desde localStorage o iniciamos con "Pan" por defecto
-        let productos = JSON.parse(localStorage.getItem(CLAVE_STORAGE)) || [
-            { nombre: 'Pan', comprado: false }
-        ];
+        // Obtener la lista del HTML
+        const listaProductos = document.querySelector("#lista-productos");
 
-        // Guarda el array actual en localStorage y vuelve a dibujar la lista
-        function guardarYRenderizar() {
-            localStorage.setItem(CLAVE_STORAGE, JSON.stringify(productos));
-            renderizarLista();
-        }
 
-        // Dibuja todos los elementos <li> en el DOM
-        function renderizarLista() {
-            listaUl.innerHTML = '';
+        /**
+         * agregarProducto()
+         * Agrega un nuevo producto a la lista.
+         */
+        function agregarProducto(nombreProducto) {
 
-            if (productos.length === 0) {
-                listaUl.innerHTML = '<li class="list-group-item text-muted text-center">No hay productos en la lista.</li>';
+            // Evitamos agregar productos vacíos
+            if (nombreProducto.trim() === "") {
                 return;
             }
 
-            productos.forEach((producto, index) => {
-                const li = document.createElement('li');
-                li.className = 'list-group-item d-flex justify-content-between align-items-center gap-2';
+            // Crear un nuevo elemento li
+            const nuevoProducto = document.createElement("li");
 
-                // Contenedor izquierdo: Checkbox + Nombre
-                const divIzquierda = document.createElement('div');
-                divIzquierda.className = 'form-check d-flex align-items-center gap-2 mb-0';
+            nuevoProducto.classList.add(
+                "d-flex",
+                "justify-content-between",
+                "align-items-center",
+                "mb-2"
+            );
 
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.className = 'form-check-input mt-0';
-                checkbox.checked = producto.comprado;
-                checkbox.addEventListener('change', () => toggleComprado(index));
+            // Crear el texto del producto
+            const textoProducto = document.createElement("span");
 
-                const spanNombre = document.createElement('span');
-                spanNombre.textContent = producto.nombre;
-                spanNombre.style.cursor = 'pointer';
-                if (producto.comprado) {
-                    spanNombre.className = 'text-decoration-line-through text-muted';
+            textoProducto.textContent = nombreProducto;
+
+            // Marcar producto como comprado
+            textoProducto.addEventListener("click", function() {
+
+                if (textoProducto.style.textDecoration === "line-through") {
+                    textoProducto.style.textDecoration = "none";
+                } else {
+                    textoProducto.style.textDecoration = "line-through";
                 }
-                // También permite tachar haciendo clic sobre el nombre
-                spanNombre.addEventListener('click', () => toggleComprado(index));
 
-                divIzquierda.appendChild(checkbox);
-                divIzquierda.appendChild(spanNombre);
+                guardarLista();
 
-                // Contenedor derecho: Botones de Editar y Eliminar
-                const divBotones = document.createElement('div');
-                divBotones.className = 'btn-group btn-group-sm';
-
-                const btnEditar = document.createElement('button');
-                btnEditar.type = 'button';
-                btnEditar.className = 'btn btn-outline-warning';
-                btnEditar.textContent = 'Editar';
-                btnEditar.addEventListener('click', () => editarProducto(index));
-
-                const btnEliminar = document.createElement('button');
-                btnEliminar.type = 'button';
-                btnEliminar.className = 'btn btn-outline-danger';
-                btnEliminar.textContent = 'Eliminar';
-                btnEliminar.addEventListener('click', () => eliminarProducto(index));
-
-                divBotones.appendChild(btnEditar);
-                divBotones.appendChild(btnEliminar);
-
-                li.appendChild(divIzquierda);
-                li.appendChild(divBotones);
-                listaUl.appendChild(li);
             });
-        }
 
-        function agregarProducto(nombreProducto) {
-            const nombreLimpio = nombreProducto.trim();
-            if (nombreLimpio === '') return;
 
-            productos.push({
-                nombre: nombreLimpio,
-                comprado: false
+            // Botón editar
+            const botonEditar = document.createElement("button");
+
+            botonEditar.textContent = "Editar";
+
+            botonEditar.classList.add(
+                "btn",
+                "btn-warning",
+                "btn-sm",
+                "me-2"
+            );
+
+
+            botonEditar.addEventListener("click", function() {
+
+                const nuevoNombre = prompt(
+                    "Ingrese el nuevo nombre:",
+                    textoProducto.textContent
+                );
+
+                if (
+                    nuevoNombre !== null &&
+                    nuevoNombre.trim() !== ""
+                ) {
+
+                    textoProducto.textContent =
+                        nuevoNombre.trim();
+
+                    guardarLista();
+                }
+
             });
-            guardarYRenderizar();
+
+
+            // Botón eliminar
+            const botonEliminar = document.createElement("button");
+
+            botonEliminar.textContent = "Eliminar";
+
+            botonEliminar.classList.add(
+                "btn",
+                "btn-danger",
+                "btn-sm"
+            );
+
+
+            botonEliminar.addEventListener("click", function() {
+
+                nuevoProducto.remove();
+
+                guardarLista();
+
+            });
+
+
+            // Contenedor de botones
+            const botones = document.createElement("div");
+
+            botones.appendChild(botonEditar);
+            botones.appendChild(botonEliminar);
+
+
+            // Agregar elementos al li
+            nuevoProducto.appendChild(textoProducto);
+            nuevoProducto.appendChild(botones);
+
+
+            // Agregar el producto a la lista
+            listaProductos.appendChild(nuevoProducto);
+
+
+            // Guardar en localStorage
+            guardarLista();
         }
 
-        function eliminarProducto(index) {
-            productos.splice(index, 1);
-            guardarYRenderizar();
-        }
 
-        function limpiarLista() {
-            if (productos.length === 0) return;
-            productos = [];
-            guardarYRenderizar();
-        }
-
-        function ordenarProductos() {
-            productos.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
-            guardarYRenderizar();
-        }
-
-        function editarProducto(index) {
-            const nombreActual = productos[index].nombre;
-            const nuevoNombre = prompt('Editar nombre del producto:', nombreActual);
-
-            if (nuevoNombre !== null && nuevoNombre.trim() !== '') {
-                productos[index].nombre = nuevoNombre.trim();
-                guardarYRenderizar();
-            }
-        }
-
-        function toggleComprado(index) {
-            productos[index].comprado = !productos[index].comprado;
-            guardarYRenderizar();
-        }
-
+        /**
+         * Handler del formulario
+         */
         function handlerFormulario(evento) {
+
             evento.preventDefault();
-            const input = evento.target.querySelector('input');
+
+            const input = evento.target.querySelector("input");
+
             const nombreProducto = input.value;
+
             input.value = "";
+
             agregarProducto(nombreProducto);
         }
 
-        document.querySelector('form').addEventListener('submit', handlerFormulario);
-        btnOrdenar.addEventListener('click', ordenarProductos);
-        btnLimpiar.addEventListener('click', limpiarLista);
 
-        renderizarLista();
+        /**
+         * Limpiar toda la lista
+         */
+        function limpiarLista() {
+
+            listaProductos.innerHTML = "";
+
+            guardarLista();
+        }
+
+
+        /**
+         * Ordenar productos alfabéticamente
+         */
+        function ordenarProductos() {
+
+            const productos =
+                Array.from(listaProductos.children);
+
+            productos.sort(function(a, b) {
+
+                const nombreA =
+                    a.querySelector("span").textContent.toLowerCase();
+
+                const nombreB =
+                    b.querySelector("span").textContent.toLowerCase();
+
+                return nombreA.localeCompare(nombreB);
+            });
+
+
+            productos.forEach(function(producto) {
+
+                listaProductos.appendChild(producto);
+
+            });
+
+            guardarLista();
+        }
+
+
+        /**
+         * Guardar la lista en localStorage
+         */
+        function guardarLista() {
+
+            const productos = [];
+
+            listaProductos.querySelectorAll("li").forEach(
+                function(producto) {
+
+                    const texto =
+                        producto.querySelector("span");
+
+                    productos.push({
+                        nombre: texto.textContent,
+                        comprado:
+                            texto.style.textDecoration === "line-through"
+                    });
+
+                }
+            );
+
+            localStorage.setItem(
+                "listaCompras",
+                JSON.stringify(productos)
+            );
+        }
+
+
+        /**
+         * Cargar la lista desde localStorage
+         */
+        function cargarLista() {
+
+            const datos =
+                localStorage.getItem("listaCompras");
+
+            if (datos === null) {
+                return;
+            }
+
+
+            const productos = JSON.parse(datos);
+
+            listaProductos.innerHTML = "";
+
+
+            productos.forEach(function(producto) {
+
+                agregarProducto(producto.nombre);
+
+                const ultimoProducto =
+                    listaProductos.lastElementChild;
+
+                const texto =
+                    ultimoProducto.querySelector("span");
+
+
+                if (producto.comprado) {
+
+                    texto.style.textDecoration =
+                        "line-through";
+                }
+
+            });
+
+        }
+
+
+        // Evento del formulario
+        document
+            .querySelector("#form-producto")
+            .addEventListener(
+                "submit",
+                handlerFormulario
+            );
+
+
+        // Botón ordenar
+        document
+            .querySelector("#btn-ordenar")
+            .addEventListener(
+                "click",
+                ordenarProductos
+            );
+
+
+        // Botón limpiar
+        document
+            .querySelector("#btn-limpiar")
+            .addEventListener(
+                "click",
+                limpiarLista
+            );
+
+
+        // Cargar productos guardados
+        cargarLista();
+
     </script>
+
 </body>
 </html>
